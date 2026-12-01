@@ -69,6 +69,11 @@ cdef class LogicNode:
         cdef object    key
 
         if address and NODE_REGISTRY is not None:
+            # Only this wrapper's own entry goes. Popping a sibling's entry
+            # here would drop the last reference to a wrapper that may still
+            # be later in the allocator's FREE dispatch - its dealloc would
+            # unbind it and free the callback node the dispatch is about to
+            # read. A sibling pops its own entry when its own hook runs.
             key    = <object> address
             stored = PyDict_GetItemWithError(<dict> NODE_REGISTRY, key)
             if stored == <PyObject*> self:
@@ -365,6 +370,13 @@ cdef class LogicNode:
         cdef LogicNode wrapper = <LogicNode> <PyObject*> user_data
         cdef LogicNode child
         cdef NodeEdgeCondition condition
+
+        if wrapper.children is None:
+            # The cyclic GC clears the Python fields before the object's
+            # dealloc runs, and a block freed in that window still calls this
+            # callback. There is no state left to update: the wrapper is on
+            # its way out.
+            return
 
         if event == DCG_NODE_EVENT_CHILD_ADDED or event == DCG_NODE_EVENT_CHILD_UPDATED:
             child = NODE_REGISTRY[<uintptr_t> subject]

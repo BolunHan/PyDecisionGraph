@@ -25,6 +25,7 @@ cdef extern from "decision_graph/decision_tree/bake/c_logic_group.h":
     ctypedef struct dcg_logic_group_manager:
         pass
 
+    int c_dcg_node_auto_connect(dcg_node* node, dcg_logic_group_manager* mgr) noexcept nogil
     dcg_action_node* c_dcg_node_connect_new_action(dcg_node_type action_type, const char* repr, c_bool auto_connect, ssize_t sig, void* action_data, dcg_logic_group_manager* mgr, allocator_protocol* allocator) noexcept nogil
     dcg_action_node* c_dcg_node_connect_new_action_trade(dcg_node_type action_type, c_bool auto_connect, dcg_logic_group_manager* mgr, allocator_protocol* allocator) noexcept nogil
     dcg_action_node* c_dcg_node_connect_new_action_clear(c_bool auto_connect, dcg_logic_group_manager* mgr, allocator_protocol* allocator) noexcept nogil

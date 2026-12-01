@@ -97,6 +97,7 @@ cdef class ConditionFalse(BinaryCondition):
 
 cdef class EdgeConditionRegistry(BoundByteMap):
     cdef void* _ws_key_buf
+    cdef void* _ws_ptr
 
     @staticmethod
     cdef EdgeConditionRegistry c_from_header(bytemap* header, bint owner=?)

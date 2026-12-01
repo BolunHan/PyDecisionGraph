@@ -104,6 +104,7 @@ cdef extern from "decision_graph/decision_tree/bake/c_logic_group.h":
 
 cdef class LogicGroupNameRegistry(BoundByteMap):
     cdef void* _ws_key_buf
+    cdef void* _ws_ptr
 
     @staticmethod
     cdef LogicGroupNameRegistry c_from_header(dcg_logic_group_manager* header, bint owner=?)
@@ -155,6 +156,7 @@ cdef class LogicGroup(CCPType):
 
 cdef class LogicGroupWrapperRegistry(BoundByteMap):
     cdef void* _ws_key_buf
+    cdef void* _ws_ptr
 
     @staticmethod
     cdef LogicGroupWrapperRegistry c_from_header(bytemap* header, bint owner=?)

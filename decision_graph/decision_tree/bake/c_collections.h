@@ -75,7 +75,7 @@
  * Both are owned by the group, in the two ways there are: the slot block is a
  * nested block of the group - as is the name, as is every variable node built
  * over the store - so the group's own free releases them, while the bytemap
- * keeps its table in a block of its own (see c_bytemap_ex_init), which is why
+ * keeps its table in a block of its own (see c_bytemap_init), which is why
  * this family has a _free of its own: it hands the table back before the group
  * block goes.
  *
@@ -212,14 +212,14 @@ static inline dcg_mapping_lgroup* c_dcg_mapping_lgroup_new(const char* name, siz
     }
 
     /* One pointer-sized value slot per entry: the index of the value in `slots`. */
-    if (c_bytemap_ex_init(&lgroup->idx_mapping, capacity, sizeof(ssize_t), c_ap_protocol_from_ptr(lgroup)) != BYTEMAP_OK) {
+    if (c_bytemap_init(&lgroup->idx_mapping, capacity, sizeof(ssize_t), c_ap_protocol_from_ptr(lgroup)) != BYTEMAP_OK) {
         c_ap_free_owned(lgroup);
         return NULL;
     }
 
     lgroup->slots = (dcg_var_t*) c_ap_alloc_child(capacity * sizeof(dcg_var_t), NULL, lgroup);
     if (!lgroup->slots) {
-        c_bytemap_ex_dealloc(&lgroup->idx_mapping); /* the table is a block of its own, not a child */
+        c_bytemap_dealloc(&lgroup->idx_mapping); /* the table is a block of its own, not a child */
         c_ap_free_owned(lgroup);
         return NULL;
     }
@@ -243,7 +243,7 @@ static inline dcg_mapping_lgroup* c_dcg_mapping_lgroup_new(const char* name, siz
  */
 static inline void c_dcg_mapping_lgroup_dealloc(dcg_mapping_lgroup* lgroup) {
     if (!lgroup) return;
-    c_bytemap_ex_dealloc(&lgroup->idx_mapping); /* a table block of its own, not a child */
+    c_bytemap_dealloc(&lgroup->idx_mapping); /* a table block of its own, not a child */
     c_dcg_logic_group_dealloc(&lgroup->base);
 }
 
@@ -285,7 +285,7 @@ static inline void c_dcg_mapping_lgroup_clear(dcg_mapping_lgroup* lgroup) {
     if (!lgroup) return;
 
     for (size_t i = 0; i < lgroup->n_slots; i++) c_dcg_var_dealloc(&lgroup->slots[i]);
-    c_bytemap_ex_clear(&lgroup->idx_mapping); /* the table block stays; only its entries go */
+    c_bytemap_clear(&lgroup->idx_mapping); /* the table block stays; only its entries go */
     lgroup->n_slots = 0;
 }
 
@@ -320,7 +320,7 @@ static inline int c_dcg_mapping_lgroup_get_var_idx(const dcg_mapping_lgroup* lgr
     if (!lgroup || !key || !out_index) return DCG_ERR_INVALID_ARG;
 
     ssize_t stored = 0;
-    if (c_bytemap_ex_get_ssize_t(&lgroup->idx_mapping, key, key_len, &stored) != BYTEMAP_OK) return DCG_ERR_NOT_FOUND;
+    if (c_bytemap_get_ssize_t(&lgroup->idx_mapping, key, key_len, &stored) != BYTEMAP_OK) return DCG_ERR_NOT_FOUND;
     if (stored < 0 || (size_t) stored >= lgroup->n_slots) return DCG_ERR_NOT_FOUND;
 
     *out_index = (size_t) stored;
@@ -339,7 +339,7 @@ static inline dcg_var_t* c_dcg_mapping_lgroup_get_slot(const dcg_mapping_lgroup*
  *
  * One hash and one probe walk, whether the key is known or new: the index the
  * mapping would hand out next is offered to the map as the default, and
- * c_bytemap_ex_set_default either finds the key and hands back its own index or
+ * c_bytemap_set_default either finds the key and hands back its own index or
  * writes that default. A get followed by a set would hash the key twice and walk
  * the table twice for the same answer.
  *
@@ -386,14 +386,14 @@ static inline int c_dcg_mapping_lgroup_get_create_slot(dcg_mapping_lgroup* lgrou
     ssize_t index      = (ssize_t) lgroup->n_slots;
     ssize_t slot_index = 0;
 
-    if (c_bytemap_ex_set_default_ssize_t(&lgroup->idx_mapping, key, key_len, index, 0, &slot_index) != BYTEMAP_OK) return DCG_ERR_OOM;
+    if (c_bytemap_set_default_ssize_t(&lgroup->idx_mapping, key, key_len, index, 0, &slot_index) != BYTEMAP_OK) return DCG_ERR_OOM;
     if (slot_index < 0) return DCG_ERR_OOM;
 
     /* The key was new exactly when the map handed back the default, which is the
      * index of a slot this block does not have yet. */
     if ((size_t) slot_index == lgroup->n_slots) {
         if (lgroup->frozen) {
-            c_bytemap_ex_pop_ssize_t(&lgroup->idx_mapping, key, key_len, 0, NULL); /* take the index back */
+            c_bytemap_pop_ssize_t(&lgroup->idx_mapping, key, key_len, 0, NULL); /* take the index back */
             return DCG_ERR_BUSY;                                                   /* sealed: nothing new appears here */
         }
 
@@ -401,7 +401,7 @@ static inline int c_dcg_mapping_lgroup_get_create_slot(dcg_mapping_lgroup* lgrou
             size_t new_capacity = lgroup->capacity ? lgroup->capacity * 2 : DCG_MAPPING_DEFAULT_CAPACITY;
             void*  grown        = c_ap_realloc(lgroup->slots, new_capacity * sizeof(dcg_var_t), NULL);
             if (!grown) {
-                c_bytemap_ex_pop_ssize_t(&lgroup->idx_mapping, key, key_len, 0, NULL); /* take the index back */
+                c_bytemap_pop_ssize_t(&lgroup->idx_mapping, key, key_len, 0, NULL); /* take the index back */
                 return DCG_ERR_OOM;
             }
 

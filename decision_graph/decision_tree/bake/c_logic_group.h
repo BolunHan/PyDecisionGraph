@@ -431,7 +431,7 @@ static inline int c_dcg_lgm_init(dcg_logic_group_manager* mgr, allocator_protoco
     mgr->allocator = allocator;
 
     /* One pointer-sized slot per group: the group the name maps to. */
-    if (c_bytemap_ex_init(&mgr->registry, DCG_LGM_DEFAULT_CAPACITY, sizeof(uintptr_t), allocator) != BYTEMAP_OK) return DCG_ERR_INVALID_BUF;
+    if (c_bytemap_init(&mgr->registry, DCG_LGM_DEFAULT_CAPACITY, sizeof(uintptr_t), allocator) != BYTEMAP_OK) return DCG_ERR_INVALID_BUF;
     return DCG_OK;
 }
 
@@ -454,7 +454,7 @@ static inline int c_dcg_lgm_init(dcg_logic_group_manager* mgr, allocator_protoco
 static inline void c_dcg_lgm_dealloc(dcg_logic_group_manager* mgr) {
     if (!mgr) return;
 
-    c_bytemap_ex_dealloc(&mgr->registry);
+    c_bytemap_dealloc(&mgr->registry);
 
     for (size_t i = 0; i < mgr->n_shelved; i++) {
         dcg_lgm_state* state = &mgr->shelved[i];
@@ -492,7 +492,7 @@ static inline void c_dcg_lgm_free(dcg_logic_group_manager* mgr) {
 static inline void c_dcg_lgm_clear(dcg_logic_group_manager* mgr) {
     if (!mgr) return;
 
-    c_bytemap_ex_clear(&mgr->registry);
+    c_bytemap_clear(&mgr->registry);
     mgr->n_groups      = 0;
     mgr->n_nodes       = 0;
     mgr->n_breakpoints = 0;
@@ -514,7 +514,7 @@ static inline int c_dcg_lgm_register(dcg_logic_group_manager* mgr, dcg_logic_gro
     if (!mgr || !group || !group->name) return DCG_ERR_INVALID_ARG;
     if (c_bytemap_contains(&mgr->registry, group->name, strlen(group->name)) == BYTEMAP_OK) return DCG_ERR_DUPLICATE;
 
-    if (c_bytemap_set(&mgr->registry, group->name, strlen(group->name), (void*) group, NULL) != BYTEMAP_OK) return DCG_ERR_OOM;
+    if (c_bytemap_set_ptr(&mgr->registry, group->name, strlen(group->name), (void*) group, 0, NULL) != BYTEMAP_OK) return DCG_ERR_OOM;
     return DCG_OK;
 }
 
@@ -530,7 +530,7 @@ static inline dcg_logic_group* c_dcg_lgm_find(const dcg_logic_group_manager* mgr
     if (!mgr || !name) return NULL;
 
     dcg_logic_group* found = NULL;
-    if (c_bytemap_get(&mgr->registry, name, name_len, (void**) &found) != BYTEMAP_OK) return NULL;
+    if (c_bytemap_get(&mgr->registry, name, name_len, (char*) (&found), NULL) != BYTEMAP_OK) return NULL;
     return found;
 }
 

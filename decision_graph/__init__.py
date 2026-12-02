@@ -1,4 +1,4 @@
-__version__ = "0.3.7.alpha1"
+__version__ = "0.3.7"
 
 import functools
 import logging
